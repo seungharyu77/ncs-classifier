@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NCS 세분류 조회</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F5F3EE;
+    --surface: #FFFFFF;
+    --border: #E2DDD6;
+    --text: #1A1814;
+    --text-sub: #6B6760;
+    --accent: #2D5BE3;
+    --accent-light: #EBF0FF;
+    --step1-bg: #E8F4FD; --step1-border: #90C4E8; --step1-text: #1A4A72;
+    --step2-bg: #E8F7EE; --step2-border: #80C99A; --step2-text: #1A5232;
+    --step3-bg: #FEF3E2; --step3-border: #F5C96A; --step3-text: #6B4200;
+    --step4-bg: #FDECEA; --step4-border: #F09080; --step4-text: #7A1F10;
+    --radius: 10px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem 1rem 4rem;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .badge {
+    display: inline-block;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 1rem;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-size: clamp(24px, 5vw, 34px);
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+    margin-bottom: 0.6rem;
+  }
+
+  .subtitle {
+    font-size: 15px;
+    color: var(--text-sub);
+    line-height: 1.6;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    width: 100%;
+    max-width: 560px;
+    box-shadow: var(--shadow);
+  }
+
+  .input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 0.5rem;
+  }
+
+  input[type="text"] {
+    flex: 1;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 15px;
+    padding: 12px 16px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus {
+    border-color: var(--accent);
+    background: #fff;
+  }
+
+  input[type="text"]::placeholder { color: #B0ADA8; }
+
+  button.search-btn {
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    padding: 12px 22px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+
+  button.search-btn:hover { background: #1D47C8; }
+  button.search-btn:active { transform: scale(0.97); }
+  button.search-btn:disabled { background: #B0ADA8; cursor: not-allowed; }
+
+  .examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 0.75rem;
+  }
+
+  .example-chip {
+    font-size: 12px;
+    color: var(--text-sub);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 11px;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+  }
+
+  .example-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .result-area {
+    margin-top: 1.75rem;
+    display: none;
+  }
+
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .step-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .step-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-sub);
+    width: 52px;
+    flex-shrink: 0;
+    text-align: right;
+  }
+
+  .step-box {
+    flex: 1;
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    border: 1.5px solid;
+  }
+
+  .step-box .code {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    opacity: 0.7;
+    display: block;
+    margin-bottom: 2px;
+    letter-spacing: 0.05em;
+  }
+
+  .step-box .name {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .step-1 { background: var(--step1-bg); border-color: var(--step1-border); color: var(--step1-text); }
+  .step-2 { background: var(--step2-bg); border-color: var(--step2-border); color: var(--step2-text); }
+  .step-3 { background: var(--step3-bg); border-color: var(--step3-border); color: var(--step3-text); }
+  .step-4 { background: var(--step4-bg); border-color: var(--step4-border); color: var(--step4-text); }
+
+  .arrow-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 2px 0;
+  }
+
+  .arrow-spacer { width: 52px; flex-shrink: 0; }
+  .arrow-line {
+    width: 2px;
+    height: 16px;
+    background: var(--border);
+    margin-left: 18px;
+    border-radius: 2px;
+  }
+
+  .desc-box {
+    margin-top: 1rem;
+    background: var(--bg);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--text-sub);
+    line-height: 1.6;
+    border: 1px solid var(--border);
+  }
+
+  .loading {
+    text-align: center;
+    padding: 2rem 0;
+    color: var(--text-sub);
+    font-size: 14px;
+    display: none;
+  }
+
+  .loading .spinner {
+    width: 24px; height: 24px;
+    border: 2.5px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    margin: 0 auto 0.75rem;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-box {
+    background: #FFF0EE;
+    border: 1px solid #F5C0B8;
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #922;
+    margin-top: 1rem;
+    display: none;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1.5rem 0 1.25rem;
+  }
+
+  .result-title {
+    font-size: 13px;
+    color: var(--text-sub);
+    margin-bottom: 1rem;
+  }
+
+  .result-title strong { color: var(--text); }
+
+  footer {
+    margin-top: 2.5rem;
+    font-size: 12px;
+    color: #B0ADA8;
+    text-align: center;
+    line-height: 1.8;
+  }
+
+  footer a { color: #B0ADA8; text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="badge">NCS 국가직무능력표준</div>
+  <h1>직무 세분류 조회</h1>
+  <p class="subtitle">직무명을 입력하면 NCS 4단계 분류를 정리해드립니다.<br>대분류 → 중분류 → 소분류 → 세분류</p>
+</div>
+
+<div class="card">
+  <div class="input-row">
+    <input type="text" id="jobInput" placeholder="직무명 입력 (예: 빅데이터분석)" />
+    <button class="search-btn" id="searchBtn" onclick="search()">조회</button>
+  </div>
+  <div class="examples">
+    <span style="font-size:12px;color:var(--text-sub);line-height:26px;">예시:</span>
+    <span class="example-chip" onclick="fillAndSearch('응용SW엔지니어링')">응용SW엔지니어링</span>
+    <span class="example-chip" onclick="fillAndSearch('빅데이터분석')">빅데이터분석</span>
+    <span class="example-chip" onclick="fillAndSearch('회계감사')">회계감사</span>
+    <span class="example-chip" onclick="fillAndSearch('용접')">용접</span>
+    <span class="example-chip" onclick="fillAndSearch('간호')">간호</span>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    NCS 분류 정보를 불러오는 중...
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="result-area" id="resultArea">
+    <hr class="divider">
+    <p class="result-title" id="resultTitle"></p>
+    <div class="steps" id="steps"></div>
+    <div class="desc-box" id="descBox"></div>
+  </div>
+</div>
+
+<footer>
+  AI가 NCS 공식 체계를 기반으로 분류합니다. 정확한 정보는 <a href="https://www.ncs.go.kr" target="_blank">ncs.go.kr</a>에서 확인하세요.
+</footer>
+
+<script>
+function fillAndSearch(val) {
+  document.getElementById('jobInput').value = val;
+  search();
+}
+
+document.getElementById('jobInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') search();
+});
+
+async function search() {
+  const job = document.getElementById('jobInput').value.trim();
+  if (!job) return;
+
+  document.getElementById('resultArea').style.display = 'none';
+  document.getElementById('errorBox').style.display = 'none';
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('searchBtn').disabled = true;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `당신은 NCS(국가직무능력표준) 전문가입니다. 사용자가 직무명을 입력하면 해당 직무의 NCS 4단계 분류 정보를 JSON으로만 응답하세요. 마크다운 코드블록 없이 순수 JSON만 출력하세요.
+
+응답 형식:
+{
+  "대분류": {"코드": "02", "명칭": "경영·회계·사무"},
+  "중분류": {"코드": "02-01", "명칭": "기획사무"},
+  "소분류": {"코드": "02-01-01", "명칭": "경영기획"},
+  "세분류": {"코드": "02-01-01-01", "명칭": "경영기획"},
+  "설명": "조직의 전략적 목표 달성을 위한 경영계획 수립 및 관리"
+}
+
+NCS 공식 분류 체계를 기반으로 가장 정확한 매핑을 제공하세요. 여러 세분류가 가능한 경우 가장 대표적인 것 하나만 반환하세요. 반드시 JSON만 출력하세요.`,
+        messages: [{ role: 'user', content: `직무명: ${job}` }]
+      })
+    });
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const text = data.content.map(i => i.text || '').join('');
+    const parsed = JSON.parse(text.replace(/```json|```/g, '').trim());
+
+    document.getElementById('loading').style.display = 'none';
+    renderResult(parsed, job);
+  } catch(e) {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('errorBox').style.display = 'block';
+    document.getElementById('errorBox').textContent = '분류 정보를 가져오지 못했습니다. 잠시 후 다시 시도해주세요.';
+  } finally {
+    document.getElementById('searchBtn').disabled = false;
+  }
+}
+
+function renderResult(d, job) {
+  const steps = [
+    { label: '대분류', data: d['대분류'], cls: 'step-1' },
+    { label: '중분류', data: d['중분류'], cls: 'step-2' },
+    { label: '소분류', data: d['소분류'], cls: 'step-3' },
+    { label: '세분류', data: d['세분류'], cls: 'step-4' },
+  ];
+
+  document.getElementById('resultTitle').innerHTML = `<strong>"${job}"</strong> NCS 세분류 조회 결과`;
+
+  let html = '';
+  steps.forEach((s, i) => {
+    html += `
+      <div class="step-row">
+        <span class="step-label">${s.label}</span>
+        <div class="step-box ${s.cls}">
+          <span class="code">${s.data.코드}</span>
+          <span class="name">${s.data.명칭}</span>
+        </div>
+      </div>
+    `;
+    if (i < 3) {
+      html += `<div class="arrow-row"><div class="arrow-spacer"></div><div class="arrow-line"></div></div>`;
+    }
+  });
+
+  document.getElementById('steps').innerHTML = html;
+  document.getElementById('descBox').textContent = d['설명'] || '';
+  document.getElementById('descBox').style.display = d['설명'] ? 'block' : 'none';
+  document.getElementById('resultArea').style.display = 'block';
+}
+</script>
+</body>
+</html>
